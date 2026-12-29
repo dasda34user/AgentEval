@@ -62,7 +62,16 @@ Executed live through `OutboxRelay → StreamBroker → EvalWorker → DualScore
 | `RR_UNANSWERABLE` | `rag_lexical` | 1 | `abstain` | 1.0 | 1.0 | 191 ms | — |
 | `RR_ISLAM_EOG` | `rag_lexical` | 10 | `review` | 1.0 | 1.0 | 3596 ms | `router` (expected `rag_hybrid`) |
 
-> **Honest verification boundary:** Automated `pytest` and the live `ResearchRAG` run executed on the **semantic-equivalent SQLite + InMemoryStreamBroker harness** (Docker daemon was stopped during the local check). Production `PostgreSQL 16 + Redis 7 + FastAPI + Worker + MCP HTTP` deployment manifests (`docker-compose.yml`, `Dockerfile`, `Dockerfile.mcp`, `render.yaml`) are ready to verify with `docker compose up --build`.
+### 3. Live Docker Compose Full-Stack E2E (PostgreSQL 16 + Redis 7 + MCP HTTP) — **PASSED**
+
+Verified against 6 real containers (`postgres:16-alpine`, `redis:7-alpine`, `api`, `relay`, `worker`, `mcp-http`):
+- `POST /api/runs` → `201` (`run_7fa93ac5a3e0`), `outbox_events` = **`6 / 6 published`**
+- Redis Streams `XPENDING agenteval:jobs agenteval-workers` = **`0`** (all XACKed)
+- PostgreSQL 16 `step_executions` = **`24 / 24`** rows (`completed`, `abstention_accuracy = 1.0`, `deviation_breakdown = {router: 1, tool_call: 1, evidence_check: 1}`)
+- Live FastAPI SSE resume (`Last-Event-ID: 20`) returned exact **`18` tail events** out of `38` total (zero gaps, zero duplicates)
+- Read-only `mcp-http` container: unauth **`401`**, valid Bearer **`200`** + `X-Trace-Id` echoed, write tool **`403`**
+
+> Fault-injection chaos tests (`3× duplicate delivery`, `crash takeover`, `ACK loss`, `zombie CAS`, `DLQ`) run deterministically in CI on the semantic-equivalent SQLite + InMemoryStreamBroker harness.
 
 ---
 

@@ -3,9 +3,9 @@ FROM python:3.12-slim
 RUN useradd -m -r -s /sbin/nologin mcpuser
 WORKDIR /app
 
-COPY agenteval/__init__.py agenteval/mcp_http.py ./agenteval/
+COPY agenteval/mcp_http.py ./mcp_http.py
 
 USER mcpuser
 EXPOSE 8090
 ENV MCP_PORT=8090
-CMD ["python", "-m", "agenteval.mcp_http"]
+CMD ["python", "mcp_http.py"]
